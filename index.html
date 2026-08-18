@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>МОЗГОБОЙ — квиз-аркада</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --bg-0:#0f1023;
+    --bg-1:#171933;
+    --bg-2:#1f2247;
+    --card:#242653;
+    --violet:#7c5cff;
+    --violet-2:#9d7bff;
+    --gold:#ffc94d;
+    --gold-2:#ffdd8a;
+    --mint:#4fe0a5;
+    --coral:#ff5c72;
+    --text:#f1efff;
+    --text-dim:#9a97c9;
+    --ring-track:#31335e;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Manrope', sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(124,92,255,.25), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(79,224,165,.12), transparent 40%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1) 40%, var(--bg-2));
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    overflow-x:hidden;
+  }
+
+  .cabinet{
+    width:100%;
+    max-width:480px;
+    background:linear-gradient(180deg, rgba(36,38,83,.9), rgba(23,25,51,.95));
+    border:2px solid rgba(157,123,255,.25);
+    border-radius:28px;
+    padding:20px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,.03) inset,
+      0 30px 60px -20px rgba(0,0,0,.6),
+      0 0 80px -30px rgba(124,92,255,.5);
+    position:relative;
+  }
+
+  /* ---------- TOPBAR ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .logo{
+    font-family:'Fredoka', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    letter-spacing:.5px;
+    background:linear-gradient(90deg, var(--gold-2), var(--violet-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .stat-pill{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.08);
+    padding:6px 10px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .stat-pill.coins{ color:var(--gold-2); }
+  .stat-pill.streak{ color:var(--mint); }
+  .stats-row{ display:flex; gap:8px; }
+  .hearts{ display:flex; gap:4px; font-size:16px; }
+  .heart{ filter: drop-shadow(0 0 4px rgba(255,92,114,.6)); transition: transform .2s; }
+  .heart.lost{ opacity:.25; filter:none; transform:scale(.85); }
+
+  /* ---------- TIMER RING ---------- */
+  .timer-wrap{ display:flex; justify-content:center; margin-bottom:6px; }
+  .ring{ position:relative; width:64px; height:64px; }
+  .ring svg{ transform:rotate(-90deg); width:64px; height:64px; }
+  .ring circle{ fill:none; stroke-width:6; }
+  .ring .track{ stroke:var(--ring-track); }
+  .ring .progress{
+    stroke:var(--gold);
+    stroke-linecap:round;
+    transition: stroke-dashoffset 1s linear, stroke .3s;
+  }
+  .ring .num{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fredoka', sans-serif; font-weight:600; font-size:20px;
+  }
+
+  /* ---------- PROGRESS DOTS ---------- */
+  .progress-dots{ display:flex; justify-content:center; gap:6px; margin:10px 0 4px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--ring-track); transition:.25s; }
+  .dot.done{ background:var(--mint); }
+  .dot.current{ background:var(--gold); transform:scale(1.3); }
+
+  /* ---------- QUESTION CARD ---------- */
+  .category-tag{
+    text-align:center;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--violet-2);
+    margin-top:8px;
+  }
+  .question{
+    font-family:'Fredoka', sans-serif;
+    font-size:21px;
+    font-weight:600;
+    line-height:1.35;
+    text-align:center;
+    margin:10px 0 18px;
+    min-height:80px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0 4px;
+  }
+
+  .answers{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .answer-btn{
+    background:var(--card);
+    border:1.5px solid rgba(255,255,255,.08);
+    color:var(--text);
+    border-radius:14px;
+    padding:16px 10px;
+    font-family:'Manrope', sans-serif;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .15s, background .15s;
+    text-align:center;
+    line-height:1.3;
+  }
+  .answer-btn:hover:not(:disabled){ transform:translateY(-2px); border-color:var(--violet-2); }
+  .answer-btn:active:not(:disabled){ transform:translateY(0); }
+  .answer-btn:disabled{ cursor:default; }
+  .answer-btn.correct{ background:linear-gradient(135deg,#2f7a5a,#1f6146); border-color:var(--mint); }
+  .answer-btn.wrong{ background:linear-gradient(135deg,#7a2f3d,#611f2a); border-color:var(--coral); }
+  .answer-btn.faded{ opacity:.25; pointer-events:none; }
+
+  /* ---------- BOOSTERS ---------- */
+  .boosters{
+    display:flex;
+    gap:8px;
+    margin-top:16px;
+  }
+  .booster-btn{
+    flex:1;
+    background:rgba(255,255,255,.04);
+    border:1px dashed rgba(255,255,255,.15);
+    color:var(--text);
+    border-radius:12px;
+    padding:8px 4px;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    transition:.15s;
+  }
+  .booster-btn .ico{ font-size:16px; }
+  .booster-btn .cost{ color:var(--gold-2); font-weight:800; }
+  .booster-btn:hover:not(:disabled){ background:rgba(255,255,255,.09); }
+  .booster-btn:disabled{ opacity:.35; cursor:not-allowed; }
+
+  /* ---------- AD BUTTON ---------- */
+  .ad-btn{
+    margin-top:10px;
+    width:100%;
+    background:linear-gradient(90deg, rgba(124,92,255,.18), rgba(79,224,165,.18));
+    border:1px solid rgba(157,123,255,.4);
+    color:var(--text);
+    padding:11px;
+    border-radius:12px;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition:.15s;
+  }
+  .ad-btn:hover:not(:disabled){ filter:brightness(1.15); }
+  .ad-btn:disabled{ opacity:.35; cursor:not-allowed; }
+
+  /* ---------- FEEDBACK TOAST ---------- */
+  .toast{
+    position:absolute;
+    left:50%; top:14px;
+    transform:translate(-50%,-140%);
+    background:var(--card);
+    border:1px solid rgba(255,255,255,.12);
+    padding:8px 16px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:13px;
+    opacity:0;
+    transition:transform .35s ease, opacity .35s ease;
+    pointer-events:none;
+    white-space:nowrap;
+    z-index:20;
+  }
+  .toast.show{ transform:translate(-50%,0); opacity:1; }
+  .toast.gain{ color:var(--gold-2); border-color:rgba(255,201,77,.5); }
+  .toast.loss{ color:var(--coral); border-color:rgba(255,92,114,.5); }
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay{
+    position:absolute; inset:0;
+    background:rgba(10,10,24,.88);
+    backdrop-filter: blur(3px);
+    border-radius:28px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:30px;
+    z-index:30;
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .overlay.show{ opacity:1; pointer-events:all; }
+  .overlay h2{ font-family:'Fredoka', sans-serif; font-size:26px; margin:0 0 6px; }
+  .overlay p{ color:var(--text-dim); margin:0 0 20px; font-size:14px; }
+  .big-coin{ font-size:42px; margin-bottom:10px; animation:pop .5s ease; }
+  @keyframes pop{ 0%{ transform:scale(0); } 60%{ transform:scale(1.2); } 100%{ transform:scale(1); } }
+
+  .primary-btn{
+    background:linear-gradient(90deg, var(--violet), var(--violet-2));
+    border:none;
+    color:#fff;
+    padding:13px 28px;
+    border-radius:12px;
+    font-weight:800;
+    font-size:14px;
+    cursor:pointer;
+    box-shadow:0 8px 20px -6px rgba(124,92,255,.6);
+  }
+  .primary-btn:hover{ filter:brightness(1.1); }
+  .ghost-btn{
+    margin-top:10px;
+    background:transparent;
+    border:none;
+    color:var(--text-dim);
+    font-size:12px;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .spinner{
+    width:38px; height:38px;
+    border:4px solid rgba(255,255,255,.15);
+    border-top-color:var(--gold);
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin-bottom:14px;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .stats-final{
+    display:flex; gap:10px; margin-bottom:6px;
+  }
+  .stats-final .box{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;
+    padding:10px 16px;
+    min-width:78px;
+  }
+  .stats-final .box .v{ font-family:'Fredoka',sans-serif; font-size:19px; font-weight:700; }
+  .stats-final .box .l{ font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; }
+
+  .coin-float{
+    position:absolute;
+    font-family:'Fredoka', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    color:var(--gold-2);
+    pointer-events:none;
+    animation:floatUp 1s ease forwards;
+    z-index:40;
+  }
+  @keyframes floatUp{
+    0%{ transform:translateY(0); opacity:1; }
+    100%{ transform:translateY(-46px); opacity:0; }
+  }
+
+  footer.hint{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:11px;
+    margin-top:14px;
+  }
+
+  @media (max-width:380px){
+    .question{ font-size:18px; }
+    .answer-btn{ font-size:13px; padding:13px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cabinet" id="cabinet">
+
+  <div class="topbar">
+    <div class="logo">МОЗГОБОЙ</div>
+    <div class="stats-row">
+      <div class="stat-pill coins">🪙 <span id="coinCount">0</span></div>
+      <div class="stat-pill streak">🔥 <span id="streakCount">0</span></div>
+    </div>
+  </div>
+
+  <div class="topbar" style="margin-bottom:10px;">
+    <div class="hearts" id="hearts"></div>
+    <div class="timer-wrap" style="margin:0;">
+      <div class="ring">
+        <svg viewBox="0 0 64 64">
+          <circle class="track" cx="32" cy="32" r="27"></circle>
+          <circle class="progress" id="ringProgress" cx="32" cy="32" r="27"></circle>
+        </svg>
+        <div class="num" id="timerNum">15</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-dots" id="progressDots"></div>
+  <div class="category-tag" id="categoryTag">Категория</div>
+
+  <div style="position:relative;">
+    <div class="toast" id="toast">+0</div>
+    <div class="question" id="questionText">Загрузка вопроса…</div>
+  </div>
+
+  <div class="answers" id="answers"></div>
+
+  <div class="boosters">
+    <button class="booster-btn" id="btn5050" onclick="useFifty()">
+      <span class="ico">✂️</span><span>50/50</span><span class="cost">30🪙</span>
+    </button>
+    <button class="booster-btn" id="btnTime" onclick="useExtraTime()">
+      <span class="ico">⏱️</span><span>+10 сек</span><span class="cost">20🪙</span>
+    </button>
+    <button class="booster-btn" id="btnLife" onclick="useBuyLife()">
+      <span class="ico">❤️</span><span>Жизнь</span><span class="cost">50🪙</span>
+    </button>
+  </div>
+
+  <button class="ad-btn" id="adBtn" onclick="openAdOverlay()">
+    📺 Смотреть рекламу — <span id="adRewardLabel">+25 🪙</span>
+  </button>
+
+  <footer class="hint">За верный ответ — монеты и стрик. 3 ошибки — игра окончена.</footer>
+
+  <!-- AD OVERLAY -->
+  <div class="overlay" id="adOverlay">
+    <div class="spinner"></div>
+    <h2>Реклама идёт…</h2>
+    <p id="adTimerText">Награда через 5 сек</p>
+  </div>
+
+  <!-- AD REWARD OVERLAY -->
+  <div class="overlay" id="adRewardOverlay">
+    <div class="big-coin">🪙</div>
+    <h2 id="adRewardTitle">Спасибо за просмотр!</h2>
+    <p id="adRewardText">Вы получили 25 монет</p>
+    <button class="primary-btn" onclick="closeOverlay('adRewardOverlay')">Забрать награду</button>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div class="overlay" id="gameOverOverlay">
+    <h2>Игра окончена 💥</h2>
+    <p>Жизни закончились. Вот ваш итог:</p>
+    <div class="stats-final">
+      <div class="box"><div class="v" id="finalScore">0</div><div class="l">Очки</div></div>
+      <div class="box"><div class="v" id="finalCoins">0</div><div class="l">Монеты</div></div>
+      <div class="box"><div class="v" id="finalStreak">0</div><div class="l">Рекорд стрика</div></div>
+    </div>
+    <button class="primary-btn" onclick="reviveWithAd()" id="reviveBtn">📺 Смотреть рекламу и продолжить</button>
+    <button class="ghost-btn" onclick="restartGame()">Начать заново</button>
+  </div>
+
+  <!-- FINISH (all questions done) OVERLAY -->
+  <div class="overlay" id="finishOverlay">
+    <h2>🏆 Викторина пройдена!</h2>
+    <p>Вы ответили на все вопросы.</p>
+    <div class="stats-final">
+      <div class="box"><div class="v" id="finFinalScore">0</div><div class="l">Очки</div></div>
+      <div class="box"><div class="v" id="finFinalCoins">0</div><div class="l">Монеты</div></div>
+      <div class="box"><div class="v" id="finFinalStreak">0</div><div class="l">Рекорд стрика</div></div>
+    </div>
+    <button class="primary-btn" onclick="restartGame()">Играть снова</button>
+  </div>
+
+</div>
+
+<script>
+/* ===================== БАНК ВОПРОСОВ ===================== */
+const QUESTIONS = [
+  { cat:"География", q:"Какая река самая длинная в мире?", a:["Амазонка","Нил","Янцзы","Миссисипи"], correct:1 },
+  { cat:"История", q:"В каком году началась Вторая мировая война?", a:["1937","1939","1941","1945"], correct:1 },
+  { cat:"Наука", q:"Сколько костей в теле взрослого человека?", a:["186","206","226","246"], correct:1 },
+  { cat:"Кино", q:"Кто снял фильм «Начало» (Inception)?", a:["Дэвид Финчер","Кристофер Нолан","Ридли Скотт","Джеймс Кэмерон"], correct:1 },
+  { cat:"Спорт", q:"Сколько игроков в футбольной команде на поле?", a:["9","10","11","12"], correct:2 },
+  { cat:"Литература", q:"Кто написал роман «Война и мир»?", a:["Фёдор Достоевский","Лев Толстой","Антон Чехов","Иван Тургенев"], correct:1 },
+  { cat:"География", q:"Столица Австралии — это…", a:["Сидней","Мельбурн","Канберра","Брисбен"], correct:2 },
+  { cat:"Наука", q:"Какой газ преобладает в атмосфере Земли?", a:["Кислород","Углекислый газ","Азот","Водород"], correct:2 },
+  { cat:"Музыка", q:"Сколько струн у классической гитары?", a:["4","5","6","7"], correct:2 },
+  { cat:"История", q:"Кто был первым президентом США?", a:["Авраам Линкольн","Джордж Вашингтон","Томас Джефферсон","Джон Адамс"], correct:1 },
+  { cat:"Наука", q:"Какая планета ближе всех к Солнцу?", a:["Венера","Земля","Меркурий","Марс"], correct:2 },
+  { cat:"Искусство", q:"Кто написал «Мону Лизу»?", a:["Микеланджело","Рафаэль","Леонардо да Винчи","Донателло"], correct:2 },
+  { cat:"География", q:"На каком континенте находится пустыня Сахара?", a:["Азия","Африка","Австралия","Южная Америка"], correct:1 },
+  { cat:"Кино", q:"Какой фильм получил первый «Оскар» за лучший фильм?", a:["Крылья","Касабланка","Унесённые ветром","Метрополис"], correct:0 },
+  { cat:"Спорт", q:"Каждые сколько лет проходят летние Олимпийские игры?", a:["2 года","3 года","4 года","5 лет"], correct:2 },
+  { cat:"Наука", q:"Как называется процесс превращения жидкости в газ?", a:["Конденсация","Испарение","Сублимация","Кристаллизация"], correct:1 },
+  { cat:"Литература", q:"Кто автор «Гарри Поттера»?", a:["Дж. Р. Р. Толкин","Дж. К. Роулинг","К. С. Льюис","Роальд Даль"], correct:1 },
+  { cat:"История", q:"Какая стена разделяла Берлин до 1989 года?", a:["Великая Китайская","Берлинская","Адрианов вал","Стена Плача"], correct:1 },
+  { cat:"География", q:"Самый большой океан на Земле?", a:["Атлантический","Индийский","Северный Ледовитый","Тихий"], correct:3 },
+  { cat:"Наука", q:"Сколько сердец у осьминога?", a:["1","2","3","4"], correct:2 },
+];
+
+/* ===================== ЭКОНОМИКА / НАСТРОЙКИ ===================== */
+const START_LIVES = 3;
+const START_TIME = 15;          // сек на вопрос
+const BASE_REWARD = 10;         // базовая награда за верный ответ
+const TIME_BONUS_PER_SEC = 1;   // + монета за каждую оставшуюся секунду
+const STREAK_STEP = 5;          // каждые 5 вопросов подряд = +1 к множителю
+
+const COST_5050 = 30;
+const COST_TIME = 20;
+const COST_LIFE = 50;
+
+const AD_COOLDOWN_MS = 8000;    // имитация "лимита" рекламы
+const AD_REWARD_COINS = 25;
+
+/* ===================== СОСТОЯНИЕ ИГРЫ ===================== */
+let state = {
+  coins: 0,
+  lives: START_LIVES,
+  streak: 0,
+  bestStreak: 0,
+  qIndex: 0,
+  order: [],
+  timeLeft: START_TIME,
+  timerId: null,
+  answered: false,
+  fiftyUsedThisQ: false,
+  adReady: true,
+  adPurpose: "coins" // "coins" | "revive"
+};
+
+/* ===================== ИНИЦИАЛИЗАЦИЯ ===================== */
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function initGame(){
+  state.coins = 0;
+  state.lives = START_LIVES;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.qIndex = 0;
+  state.order = shuffle(QUESTIONS.map((_,i)=>i));
+  renderHearts();
+  renderDots();
+  updateTopStats();
+  loadQuestion();
+}
+
+function renderHearts(){
+  const el = document.getElementById('hearts');
+  el.innerHTML = '';
+  for(let i=0;i<START_LIVES;i++){
+    const span = document.createElement('span');
+    span.className = 'heart' + (i >= state.lives ? ' lost' : '');
+    span.textContent = '❤️';
+    el.appendChild(span);
+  }
+}
+
+function renderDots(){
+  const el = document.getElementById('progressDots');
+  el.innerHTML = '';
+  state.order.forEach((_,i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < state.qIndex ? ' done' : (i === state.qIndex ? ' current' : ''));
+    el.appendChild(d);
+  });
+}
+
+function updateTopStats(){
+  document.getElementById('coinCount').textContent = state.coins;
+  document.getElementById('streakCount').textContent = state.streak;
+  document.getElementById('btn5050').disabled = state.coins < COST_5050;
+  document.getElementById('btnTime').disabled = state.coins < COST_TIME;
+  document.getElementById('btnLife').disabled = state.coins < COST_LIFE || state.lives >= START_LIVES + 2;
+}
+
+/* ===================== ЛОГИКА ВОПРОСА ===================== */
+function loadQuestion(){
+  if(state.qIndex >= state.order.length){
+    finishGame();
+    return;
+  }
+  state.answered = false;
+  state.fiftyUsedThisQ = false;
+  state.timeLeft = START_TIME;
+
+  const q = QUESTIONS[state.order[state.qIndex]];
+  document.getElementById('categoryTag').textContent = q.cat;
+  document.getElementById('questionText').textContent = q.q;
+
+  const answersEl = document.getElementById('answers');
+  answersEl.innerHTML = '';
+  q.a.forEach((text, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = text;
+    btn.onclick = ()=> submitAnswer(idx, btn);
+    btn.dataset.idx = idx;
+    answersEl.appendChild(btn);
+  });
+
+  renderDots();
+  updateTopStats();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timerId);
+  updateRing();
+  state.timerId = setInterval(()=>{
+    state.timeLeft -= 1;
+    updateRing();
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerId);
+      submitAnswer(-1, null); // время вышло
+    }
+  }, 1000);
+}
+
+function updateRing(){
+  const circle = document.getElementById('ringProgress');
+  const R = 27;
+  const circumference = 2*Math.PI*R;
+  const ratio = Math.max(state.timeLeft,0) / START_TIME;
+  circle.style.strokeDasharray = circumference;
+  circle.style.strokeDashoffset = circumference * (1-ratio);
+  circle.style.stroke = ratio < .25 ? 'var(--coral)' : (ratio < .5 ? 'var(--gold)' : 'var(--mint)');
+  document.getElementById('timerNum').textContent = Math.max(state.timeLeft,0);
+}
+
+function submitAnswer(idx, btnEl){
+  if(state.answered) return;
+  state.answered = true;
+  clearInterval(state.timerId);
+
+  const q = QUESTIONS[state.order[state.qIndex]];
+  const buttons = document.querySelectorAll('.answer-btn');
+  buttons.forEach(b=>{
+    b.disabled = true;
+    if(parseInt(b.dataset.idx) === q.correct) b.classList.add('correct');
+  });
+  if(idx !== -1 && idx !== q.correct && btnEl){
+    btnEl.classList.add('wrong');
+  }
+
+  if(idx === q.correct){
+    handleCorrect(btnEl);
+  } else {
+    handleWrong();
+  }
+
+  setTimeout(()=>{
+    state.qIndex += 1;
+    if(state.lives <= 0){
+      return; // gameOver уже показан
+    }
+    loadQuestion();
+  }, 1300);
+}
+
+function handleCorrect(btnEl){
+  state.streak += 1;
+  state.bestStreak = Math.max(state.bestStreak, state.streak);
+  const multiplier = 1 + Math.floor(state.streak / STREAK_STEP);
+  const reward = (BASE_REWARD + state.timeLeft*TIME_BONUS_PER_SEC) * multiplier;
+  state.coins += reward;
+  updateTopStats();
+  showToast(`+${reward} 🪙  x${multiplier}`, 'gain');
+  spawnCoinFloat(btnEl);
+}
+
+function handleWrong(){
+  state.streak = 0;
+  state.lives -= 1;
+  renderHearts();
+  updateTopStats();
+  showToast('Неверно 💔', 'loss');
+  if(state.lives <= 0){
+    setTimeout(showGameOver, 900);
+  }
+}
+
+function showToast(text, cls){
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.className = 'toast show ' + cls;
+  setTimeout(()=> t.classList.remove('show'), 1000);
+}
+
+function spawnCoinFloat(anchorEl){
+  const cab = document.getElementById('cabinet');
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : cab.getBoundingClientRect();
+  const cabRect = cab.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'coin-float';
+  f.textContent = '🪙';
+  f.style.left = (rect.left - cabRect.left + rect.width/2 - 8) + 'px';
+  f.style.top = (rect.top - cabRect.top) + 'px';
+  cab.appendChild(f);
+  setTimeout(()=> f.remove(), 1000);
+}
+
+/* ===================== БУСТЕРЫ (ЭКОНОМИКА) ===================== */
+function useFifty(){
+  if(state.coins < COST_5050 || state.answered || state.fiftyUsedThisQ) return;
+  const q = QUESTIONS[state.order[state.qIndex]];
+  const wrongIdxs = q.a.map((_,i)=>i).filter(i=> i!==q.correct);
+  const toFade = shuffle(wrongIdxs).slice(0,2);
+  document.querySelectorAll('.answer-btn').forEach(b=>{
+    if(toFade.includes(parseInt(b.dataset.idx))){
+      b.classList.add('faded');
+      b.disabled = true;
+    }
+  });
+  state.coins -= COST_5050;
+  state.fiftyUsedThisQ = true;
+  updateTopStats();
+  showToast('50/50 применено', 'loss');
+}
+
+function useExtraTime(){
+  if(state.coins < COST_TIME || state.answered) return;
+  state.coins -= COST_TIME;
+  state.timeLeft += 10;
+  if(state.timeLeft > 30) state.timeLeft = 30;
+  updateRing();
+  updateTopStats();
+  showToast('+10 секунд ⏱️', 'gain');
+}
+
+function useBuyLife(){
+  if(state.coins < COST_LIFE || state.lives >= START_LIVES + 2) return;
+  state.coins -= COST_LIFE;
+  state.lives += 1;
+  renderHearts();
+  updateTopStats();
+  showToast('+1 жизнь ❤️', 'gain');
+}
+
+/* ===================== РЕКЛАМА (ИМИТАЦИЯ) ===================== */
+function openAdOverlay(){
+  if(!state.adReady) return;
+  state.adPurpose = 'coins';
+  document.getElementById('adTimerText').textContent = 'Награда через 5 сек';
+  showOverlay('adOverlay');
+  runAdCountdown(()=>{
+    hideOverlay('adOverlay');
+    state.coins += AD_REWARD_COINS;
+    updateTopStats();
+    document.getElementById('adRewardTitle').textContent = 'Спасибо за просмотр!';
+    document.getElementById('adRewardText').textContent = `Вы получили ${AD_REWARD_COINS} монет`;
+    showOverlay('adRewardOverlay');
+    startAdCooldown();
+  });
+}
+
+function reviveWithAd(){
+  state.adPurpose = 'revive';
+  hideOverlay('gameOverOverlay');
+  showOverlay('adOverlay');
+  document.getElementById('adTimerText').textContent = 'Возрождение через 5 сек';
+  runAdCountdown(()=>{
+    hideOverlay('adOverlay');
+    state.lives = 1;
+    renderHearts();
+    updateTopStats();
+    document.getElementById('adRewardTitle').textContent = 'Вы в игре!';
+    document.getElementById('adRewardText').textContent = 'Реклама подарила вам ещё одну жизнь';
+    showOverlay('adRewardOverlay');
+    startAdCooldown();
+  });
+}
+
+function runAdCountdown(onDone){
+  let t = 5;
+  const label = document.getElementById('adTimerText');
+  const base = label.textContent.replace(/\d+ сек/, '').trim();
+  const interval = setInterval(()=>{
+    t -= 1;
+    label.textContent = (state.adPurpose==='revive' ? 'Возрождение' : 'Награда') + ` через ${t} сек`;
+    if(t <= 0){
+      clearInterval(interval);
+      onDone();
+    }
+  }, 1000);
+}
+
+function startAdCooldown(){
+  state.adReady = false;
+  const btn = document.getElementById('adBtn');
+  btn.disabled = true;
+  let left = AD_COOLDOWN_MS;
+  const label = document.getElementById('adRewardLabel');
+  const original = `+${AD_REWARD_COINS} 🪙`;
+  const tick = setInterval(()=>{
+    left -= 1000;
+    if(left <= 0){
+      clearInterval(tick);
+      state.adReady = true;
+      btn.disabled = false;
+      label.textContent = original;
+    } else {
+      label.textContent = `через ${Math.ceil(left/1000)}с`;
+    }
+  }, 1000);
+}
+
+function closeOverlay(id){
+  hideOverlay(id);
+  if(id === 'adRewardOverlay' && state.lives <= 0 && state.adPurpose !== 'revive'){
+    showOverlay('gameOverOverlay');
+  } else if(id === 'adRewardOverlay' && state.adPurpose === 'revive'){
+    loadQuestion();
+  }
+}
+
+/* ===================== КОНЕЦ ИГРЫ ===================== */
+function showGameOver(){
+  document.getElementById('finalScore').textContent = state.coins;
+  document.getElementById('finalCoins').textContent = state.coins;
+  document.getElementById('finalStreak').textContent = state.bestStreak;
+  showOverlay('gameOverOverlay');
+}
+
+function finishGame(){
+  document.getElementById('finFinalScore').textContent = state.coins;
+  document.getElementById('finFinalCoins').textContent = state.coins;
+  document.getElementById('finFinalStreak').textContent = state.bestStreak;
+  showOverlay('finishOverlay');
+}
+
+function restartGame(){
+  hideOverlay('gameOverOverlay');
+  hideOverlay('finishOverlay');
+  hideOverlay('adRewardOverlay');
+  initGame();
+}
+
+function showOverlay(id){ document.getElementById(id).classList.add('show'); }
+function hideOverlay(id){ document.getElementById(id).classList.remove('show'); }
+
+/* ===================== СТАРТ ===================== */
+initGame();
+</script>
+
+</body>
+</html>
